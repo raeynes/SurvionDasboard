@@ -286,7 +286,7 @@
     <div class="mgrid">
       <label>Nama Broker<input id="inBroker" placeholder="broker.hivemq.com" autocapitalize="off" autocomplete="off" spellcheck="false"></label>
       <label>Port WebSocket (WSS)<input id="inPort" inputmode="numeric" placeholder="8884" autocomplete="off"></label>
-      <label>Nama Mobil<input id="inMobil" placeholder="mobil_spirit" autocapitalize="off" autocomplete="off" spellcheck="false"></label>
+      <label>Nama Mobil<input id="inMobil" placeholder="mobil_survion" autocapitalize="off" autocomplete="off" spellcheck="false"></label>
     </div>
     <p class="note">Nama broker dan nama mobil harus sama dengan <b>mqtt_server</b> dan <b>namaMobil</b> di kode ESP32.</p>
     <div class="mact">
@@ -312,7 +312,7 @@ const CAPIT_BUKA_ARAH = +1;        // ubah ke -1 jika BUKA/TUTUP terbalik
 const LENGAN_NAIK_ARAH = +1;       // ubah ke -1 jika NAIK/TURUN terbalik
 const OFFLINE_MS = 15000;          // telemetri ESP32 tiap 5 dtk
 
-let NAMA = "mobil_spirit";
+let NAMA = "mobil_survion";
 try{ NAMA = localStorage.getItem("namaMobil") || NAMA; }catch(e){}
 const T = s => NAMA + "/" + s;
 const $ = id => document.getElementById(id);
@@ -574,7 +574,7 @@ $("btnGanti").addEventListener("click", () => {
 });
 $("mBatal").onclick = () => { modal.hidden = true; };
 modal.addEventListener("pointerdown", e => { if(e.target === modal) modal.hidden = true; });
-$("mReset").onclick = () => { $("inBroker").value = "broker.hivemq.com"; $("inPort").value = "8884"; $("inMobil").value = "mobil_spirit"; };
+$("mReset").onclick = () => { $("inBroker").value = "broker.hivemq.com"; $("inPort").value = "8884"; $("inMobil").value = "mobil_survion"; };
 $("mSimpan").onclick = () => {
   const b = $("inBroker").value.trim().replace(/^mqtts?:\/\//i, "").replace(/\/+$/, "");
   const p = ($("inPort").value.trim() || "8884").replace(/\D/g, "") || "8884";
