@@ -1,1572 +1,549 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="id">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<meta name="theme-color" content="#087fe5">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="SURVION">
-
-<title>SURVION TEAM 13</title>
-
-<script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#0a4cc2">
+<title>SURVION Team 13 - IoT Robot Control</title>
 <style>
-:root {
-    --blue: #087fe5;
-    --blue-dark: #064da8;
-    --cyan: #08b9f2;
-    --light: #eaf5ff;
-    --dark: #092e70;
-    --muted: #6684aa;
-    --border: #b9d9ff;
-    --green: #13ad78;
-    --amber: #e69a35;
-    --red: #e73549;
-    --shadow: 0 8px 24px rgba(30,125,180,.12);
-}
+  :root{
+    --blue:#1976d2; --blue2:#1e88e5; --navy:#0a2a6b; --line:#cfe3fb; --card:rgba(255,255,255,.82);
+    --txt:#0f2a52; --mut:#6b84a8; --ok:#16a34a; --warn:#f59e0b; --bad:#e11d48;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;min-height:100%;color:var(--txt);
+    font-family:"Segoe UI",system-ui,-apple-system,Roboto,sans-serif;overscroll-behavior:none;touch-action:manipulation}
+  body{background:linear-gradient(180deg,#e8f2ff 0%,#d8e9ff 100%);background-attachment:fixed;
+    padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
 
-* { box-sizing: border-box; }
+  .app{min-height:100dvh;display:grid;grid-template-rows:auto auto minmax(0,1fr) auto;gap:10px;padding:0 14px 8px}
 
-html { min-height: 100%; scroll-behavior: smooth; }
+  /* ================= HEADER ================= */
+  header{margin:0 -14px;padding:10px 22px;display:flex;align-items:center;gap:14px;flex-wrap:wrap;
+    background:linear-gradient(90deg,#0a3a9e 0%,#0b63d6 55%,#06b6f6 100%);box-shadow:0 4px 14px rgba(10,60,160,.25)}
+  .logo{width:46px;height:46px;border-radius:12px;background:#10265e;border:1px solid rgba(255,255,255,.25);
+    display:grid;place-items:center;flex:none;overflow:hidden}
+  .logo img{width:100%;height:100%;object-fit:cover}
+  .brand h1{margin:0;color:#fff;font-size:22px;letter-spacing:3px;font-weight:800;line-height:1.05}
+  .brand p{margin:2px 0 0;color:#bfe0ff;font-size:10px;letter-spacing:1.4px;font-weight:600}
+  .sp{flex:1}
+  .pills{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  .pill{display:flex;align-items:center;gap:7px;padding:6px 14px;border-radius:999px;background:#fff;
+    color:#0f2a52;font-size:12px;font-weight:700;border:0;white-space:nowrap;box-shadow:0 2px 6px rgba(0,0,0,.12)}
+  .pill i{width:9px;height:9px;border-radius:50%;background:var(--bad);display:block;flex:none}
+  .pill.ok i{background:var(--ok)} .pill.wait i{background:var(--warn)} .pill.bad i{background:var(--bad)}
+  .pill.ok{color:#0b6b35} .pill.wait{color:#9a5b00} .pill.bad{color:#b4103a}
+  .pill.ghost{background:rgba(255,255,255,.18);color:#fff;border:1px solid rgba(255,255,255,.55);cursor:pointer}
+  .pill.ghost.solid{background:#fff;color:#0b63d6}
+  .pill.ghost:active{transform:scale(.97)}
 
-body {
-    margin: 0;
-    min-height: 100vh;
-    width: 100%;
-    overflow-x: hidden;
-    font-family: "Segoe UI", Arial, sans-serif;
-    color: var(--dark);
-    background:
-        radial-gradient(circle at 10% 5%, #d8efff, transparent 34%),
-        radial-gradient(circle at 90% 90%, #d5eaff, transparent 35%),
-        linear-gradient(135deg, #f8fcff, #e5f2ff);
-}
+  /* ================= KARTU ================= */
+  .card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:12px 14px;min-height:0;
+    box-shadow:0 6px 18px rgba(25,118,210,.10),inset 0 1px 0 #fff;display:flex;flex-direction:column}
+  .card h2{margin:0;font-size:13px;letter-spacing:1.2px;text-transform:uppercase;font-weight:800;color:var(--txt)}
+  .card .hd{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
 
-button { font-family: inherit; }
+  .stats{display:grid;grid-template-columns:1.35fr 1.35fr 1.35fr 1fr 1fr;gap:10px}
+  .stat{padding:10px 14px;justify-content:space-between;min-height:88px}
+  .stat .lb{font-size:11px;font-weight:800;color:#3f5b86;display:flex;align-items:center;gap:5px}
+  .stat .val{font-size:clamp(22px,3.6vw,34px);font-weight:800;color:var(--blue);line-height:1.1;font-variant-numeric:tabular-nums}
+  .stat .val small{font-size:.55em}
+  .stat .sub{font-size:10px;color:var(--mut)}
+  .val.hot{color:var(--bad);animation:bl 1s infinite}
+  @keyframes bl{50%{opacity:.5}}
+  .btnbox{display:flex;align-items:center;justify-content:center;text-align:center;font-weight:800;font-size:13px;
+    cursor:pointer;color:var(--blue);user-select:none;border:1px solid var(--line)}
+  .btnbox:active{background:#e3f0ff}
+  .emerg{background:linear-gradient(180deg,#ff6b81 0%,#e11d48 100%);color:#fff;border:0;
+    box-shadow:0 8px 18px rgba(225,29,72,.35);text-transform:uppercase;letter-spacing:.5px}
+  .emerg:active{background:linear-gradient(180deg,#e11d48,#9f1239)}
 
-/* =========================================================
-   HEADER
-========================================================= */
-header {
-    color: white;
-    padding: 12px 3%;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 10px;
-    flex-wrap: wrap;
-    background: linear-gradient(110deg, #003c91, #087fe5 58%, #00b9f5);
-    border-bottom: 3px solid #43caff;
-    box-shadow: 0 6px 25px #087fe544;
-}
-.brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
-.brand-icon {
-    width: 42px; height: 42px; display: grid; place-items: center;
-    background: #ffffff25; border: 1px solid #ffffff66; border-radius: 13px;
-    font-size: 23px; flex-shrink: 0;
-}
-.brand h1 { margin: 0; font-size: 21px; letter-spacing: 3px; line-height: 1.1; }
-.brand-sub { display: block; font-size: 9px; letter-spacing: 1.2px; opacity: .9; }
+  .main{display:grid;grid-template-columns:1.1fr 1.55fr 1.1fr;grid-template-rows:minmax(150px,1fr) minmax(150px,1fr);gap:10px;min-height:0}
 
-.header-actions { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; justify-content: flex-end; }
+  /* ================= TOMBOL 3D TAHAN ================= */
+  .hold{flex:1;min-height:0;border-radius:18px;border:1px solid var(--line);color:var(--blue);
+    background:linear-gradient(180deg,#ffffff 0%,#dcebff 100%);
+    box-shadow:0 5px 12px rgba(25,118,210,.18),inset 0 -3px 0 rgba(25,118,210,.10),inset 0 1px 0 #fff;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;
+    font-weight:800;letter-spacing:1.2px;font-size:clamp(11px,1.5vw,14px);
+    user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:none;cursor:pointer;
+    transition:transform .06s,box-shadow .06s}
+  .hold .ic{font-size:clamp(18px,3.4vw,28px);line-height:1}
+  .hold.row{flex-direction:row;gap:10px}
+  .hold.active{background:linear-gradient(180deg,#42a5f5 0%,#1565c0 100%);color:#fff;transform:translateY(2px) scale(.985);
+    box-shadow:0 1px 4px rgba(25,118,210,.4),inset 0 2px 6px rgba(0,0,0,.2)}
+  .pair{flex:1;display:grid;grid-template-columns:1fr 1fr;gap:10px;min-height:0}
+  .stack{flex:1;display:grid;grid-template-rows:1fr 1fr;gap:10px;min-height:0}
+  .chipbtn{font-size:11px;font-weight:800;color:var(--blue);background:#fff;border:1px solid var(--line);
+    border-radius:999px;padding:4px 12px;cursor:pointer}
+  .chipbtn:active{background:#e3f0ff}
 
-.pill {
-    display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px;
-    border-radius: 999px; background: #fff; color: var(--dark);
-    font-size: 11px; font-weight: 800; white-space: nowrap; cursor: pointer;
-    border: 1.5px solid #ffffff; user-select: none; -webkit-user-select: none;
-}
-.pill .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--red); flex-shrink: 0; }
-.pill[data-state="ok"]   { color: #0b7b55; }
-.pill[data-state="ok"]   .dot { background: var(--green); box-shadow: 0 0 6px var(--green); }
-.pill[data-state="wait"] { color: #b36a0a; }
-.pill[data-state="wait"] .dot { background: var(--amber); }
-.pill[data-state="off"]  { color: #c42237; }
-.pill[data-state="off"]  .dot { background: var(--red); }
+  /* PWM */
+  .pwm{font-size:12px;font-weight:800;color:var(--blue);white-space:nowrap}
+  .slrow{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+  .sq{width:30px;height:30px;flex:none;border-radius:9px;border:1px solid var(--line);background:#fff;color:var(--blue);
+    font-size:18px;font-weight:800;cursor:pointer;line-height:1;padding:0}
+  .sq:active{background:#e3f0ff}
+  input[type=range]{-webkit-appearance:none;appearance:none;flex:1;height:8px;border-radius:99px;outline:none;margin:0;
+    background:linear-gradient(90deg,var(--blue2) var(--p,50%),#d6e6fb var(--p,50%));touch-action:pan-y}
+  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;border-radius:50%;
+    background:var(--blue2);border:3px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.3)}
+  input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;background:var(--blue2);border:3px solid #fff}
 
-.hdr-btn, .fullscreen-btn {
-    background: #ffffff30; color: #fff; border: 1px solid #ffffff77; border-radius: 999px;
-    padding: 6px 13px; font-size: 11px; font-weight: 900; cursor: pointer; white-space: nowrap;
-}
-.fullscreen-btn { background: #fff; color: #0759bc; border-color: #fff; }
+  /* Grafik */
+  .legend{display:flex;gap:12px;font-size:10px;font-weight:700;color:#3f5b86;margin-bottom:2px}
+  .legend span{display:flex;align-items:center;gap:4px}
+  .legend i{width:9px;height:9px;border-radius:50%;display:block}
+  .cw{position:relative;flex:1;min-height:90px}
+  canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+  .cnt{font-size:11px;font-weight:800;color:#3f5b86}
 
-/* =========================================================
-   MAIN
-========================================================= */
-main { width: 100%; max-width: 1500px; margin: auto; padding: 12px 18px 10px; }
+  /* Serial */
+  .term{flex:1;min-height:0;overflow:auto;background:#fff;border:1px solid var(--line);border-radius:12px;
+    padding:8px 10px;font:11px/1.55 ui-monospace,Consolas,Menlo,monospace;color:#3f5b86}
+  .term div{white-space:pre-wrap;word-break:break-word}
+  .term .t{color:#9ab0cf}
 
-.card {
-    background: linear-gradient(145deg, rgba(255,255,255,.98), #e7f3ff);
-    border: 1px solid var(--border);
-    border-radius: 18px;
-    padding: 12px;
-    box-shadow: var(--shadow);
-    min-width: 0;
-}
+  footer{text-align:center;font-size:10px;letter-spacing:2px;color:var(--mut);padding-bottom:2px}
 
-/* ---------- BARIS INFO ---------- */
-.info-row {
-    display: grid;
-    grid-template-columns: 1.15fr 1fr 1fr .9fr .8fr;
-    gap: 10px;
-    margin-bottom: 10px;
-}
-.info-card { display: flex; flex-direction: column; justify-content: center; padding: 10px 12px; }
-.info-label { color: var(--muted); font-size: 10px; font-weight: 800; white-space: nowrap; }
-.info-value { color: var(--blue); font-size: 22px; font-weight: 800; margin-top: 3px; white-space: nowrap; }
-.info-value.hot { color: var(--red); }
-.info-value.ok { color: var(--green); }
-.info-value.bad { color: var(--red); }
-.info-sub { color: var(--muted); font-size: 9px; margin-top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-
-.info-btn {
-    border: 0; cursor: pointer; font-weight: 900; font-size: 12px; letter-spacing: .3px;
-    border-radius: 18px; padding: 10px; text-align: center; line-height: 1.25;
-}
-.info-btn.download {
-    background: linear-gradient(145deg, #fff, #d5eaff); color: var(--blue-dark);
-    border: 1.5px solid #9ccbff; box-shadow: var(--shadow);
-}
-.info-btn.estop {
-    background: linear-gradient(100deg, #ff737b, #e51d35, #ff737b); color: #fff;
-    box-shadow: 0 5px 15px #e51d3540;
-}
-.info-btn:active { transform: scale(.97); }
-
-/* ---------- GRID PANEL KONTROL ---------- */
-.dash {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr) minmax(0, 1fr);
-    grid-template-areas:
-        "motor chart turn"
-        "grip  serial arm";
-    grid-template-rows: minmax(250px, auto) minmax(210px, auto);
-    gap: 10px;
-}
-.p-motor  { grid-area: motor; }
-.p-chart  { grid-area: chart; }
-.p-turn   { grid-area: turn; }
-.p-grip   { grid-area: grip; }
-.p-serial { grid-area: serial; }
-.p-arm    { grid-area: arm; }
-
-.panel { display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
-.panel-title {
-    display: flex; justify-content: space-between; align-items: center; gap: 8px;
-    margin: 0 0 8px; font-size: 12px; font-weight: 900; letter-spacing: .6px; color: #073c8e;
-}
-.panel-title .meta { font-size: 10px; font-weight: 800; color: var(--muted); letter-spacing: 0; }
-.panel-title .meta b { color: var(--blue); font-size: 12px; }
-.mini-btn {
-    border: 1.5px solid #9ccbff; background: linear-gradient(145deg, #fff, #d7ebff);
-    color: var(--blue-dark); border-radius: 9px; padding: 3px 9px; font-size: 10px; font-weight: 900; cursor: pointer;
-}
-.mini-btn:active { transform: scale(.95); }
-
-/* tombol kontrol (ditahan = bergerak) */
-.btn-stack { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 8px; }
-.btn-pair  { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-
-.btn-ctrl {
-    width: 100%; height: 100%; min-width: 0; min-height: 56px; padding: 0;
-    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
-    border-radius: 16px; background: linear-gradient(145deg, #fff, #d5eaff);
-    border: 2px solid #c3e2ff; color: var(--blue);
-    box-shadow: 0 7px 15px #087fe528, inset 0 2px 5px #fff;
-    cursor: pointer; touch-action: none; user-select: none; -webkit-user-select: none;
-    -webkit-touch-callout: none;
-    transition: transform .12s, box-shadow .12s, background .12s;
-}
-.btn-ctrl.row { flex-direction: row; gap: 8px; }
-.btn-ctrl .ico { font-size: 24px; font-weight: 900; line-height: 1; }
-.btn-ctrl .lbl { font-size: 12px; font-weight: 900; letter-spacing: .6px; }
-.btn-ctrl:active, .btn-ctrl.pressed {
-    transform: scale(.96);
-    background: linear-gradient(145deg, #b8e1ff, #e5f4ff);
-    box-shadow: inset 0 3px 8px #087fe533;
-}
-
-/* slider kecepatan */
-.slider-control-row { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; }
-.step-btn {
-    width: 30px; height: 30px; border-radius: 9px; border: 1.5px solid #9ccbff;
-    background: linear-gradient(145deg, #ffffff, #d7ebff); color: var(--blue-dark);
-    font-size: 17px; font-weight: 900; line-height: 1;
-    display: inline-flex; align-items: center; justify-content: center;
-    cursor: pointer; flex-shrink: 0; user-select: none; -webkit-user-select: none;
-}
-.step-btn:active { transform: scale(.9); background: #b8e0ff; }
-input[type="range"] { flex: 1; width: 100%; min-width: 0; accent-color: var(--blue); cursor: pointer; touch-action: pan-y; }
-
-/* grafik */
-.chart-box { position: relative; flex: 1; min-height: 160px; }
-.chart-box canvas { display: block; }
-.legend { display: flex; gap: 10px; font-size: 9px; font-weight: 800; color: var(--muted); }
-.legend i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 4px; }
-
-/* serial monitor */
-.serial-log {
-    flex: 1; min-height: 110px; overflow-y: auto; padding: 6px 8px;
-    background: #f4faff; border: 1px solid var(--border); border-radius: 10px;
-    font: 10px/1.55 ui-monospace, Menlo, Consolas, monospace; color: #1d4a85;
-    -webkit-overflow-scrolling: touch;
-}
-.serial-log div { white-space: pre-wrap; word-break: break-word; }
-.serial-log .local { color: var(--muted); }
-.serial-log .warn { color: #c42237; font-weight: 700; }
-
-/* =========================================================
-   JENDELA PENGATURAN BROKER
-========================================================= */
-.overlay {
-    position: fixed; inset: 0; z-index: 200; display: none; overflow: auto;
-    background: rgba(9, 46, 112, .5); padding: 14px; -webkit-overflow-scrolling: touch;
-}
-.overlay.open { display: block; }
-.overlay-box {
-    max-width: 980px; margin: 0 auto; padding: 14px; border-radius: 18px;
-    background: #eef7ff; border: 1px solid var(--border); box-shadow: var(--shadow);
-}
-.overlay-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 10px; }
-.overlay-head h2 { margin: 0; font-size: 14px; letter-spacing: .6px; color: #073c8e; }
-.overlay-close {
-    border: 0; border-radius: 10px; padding: 8px 14px; font-size: 11px; font-weight: 900;
-    background: linear-gradient(100deg, #087fe5, #08b9f2); color: #fff; cursor: pointer;
-}
-
-.broker-layout { display: grid; grid-template-columns: minmax(230px, 1fr) minmax(0, 2.2fr); gap: 12px; align-items: stretch; }
-.broker-status {
-    display: flex; align-items: center; gap: 14px; padding: 14px 16px; border-radius: 16px;
-    border: 2px solid var(--border); background: linear-gradient(145deg, #f5fbff, #eaf7ff);
-}
-.broker-dot { width: 18px; height: 18px; border-radius: 50%; flex-shrink: 0; background: var(--red); box-shadow: 0 0 0 5px #e7354933; }
-.broker-state { font-size: 17px; font-weight: 900; letter-spacing: .6px; color: var(--red); }
-.broker-detail { font-size: 10px; color: var(--muted); margin-top: 4px; line-height: 1.4; word-break: break-word; }
-.broker-status[data-state="connected"] { border-color: #8be0be; background: linear-gradient(145deg, #f2fff9, #dcf8ec); }
-.broker-status[data-state="connected"] .broker-dot { background: var(--green); box-shadow: 0 0 0 5px #13ad7833; animation: pulse 1.6s infinite; }
-.broker-status[data-state="connected"] .broker-state { color: var(--green); }
-.broker-status[data-state="connecting"] { border-color: #f3cf8f; background: linear-gradient(145deg, #fffaf0, #fff1d6); }
-.broker-status[data-state="connecting"] .broker-dot { background: var(--amber); box-shadow: 0 0 0 5px #e69a3533; animation: pulse .9s infinite; }
-.broker-status[data-state="connecting"] .broker-state { color: #c67a14; }
-.broker-status[data-state="error"] { border-color: #f0a0aa; background: linear-gradient(145deg, #fff6f7, #ffe3e6); }
-@keyframes pulse { 50% { opacity: .35; } }
-
-.broker-facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
-.fact { min-width: 0; padding: 9px 11px; background: linear-gradient(145deg, #f5fbff, #eaf7ff); border: 1px solid var(--border); border-radius: 12px; }
-.fact small { display: block; color: var(--muted); font-size: 9px; font-weight: 800; letter-spacing: .4px; }
-.fact b { display: block; margin-top: 4px; font-size: 12px; color: var(--dark); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-
-.broker-form { margin-top: 12px; padding: 12px; border: 1px solid var(--border); border-radius: 14px; background: #f7fbff; }
-.form-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
-.field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
-.field.wide { grid-column: span 2; }
-.field label { font-size: 10px; font-weight: 800; color: var(--muted); letter-spacing: .3px; }
-.field input, .field select {
-    width: 100%; padding: 9px 10px; font-size: 13px; font-family: inherit; color: var(--dark);
-    background: #fff; border: 1.5px solid #b9d9ff; border-radius: 10px; outline: none;
-}
-.field input:focus, .field select:focus { border-color: var(--blue); box-shadow: 0 0 0 3px #087fe522; }
-.field .hint { font-size: 9px; color: var(--muted); line-height: 1.4; }
-.pass-row { display: flex; gap: 6px; }
-.pass-row .step-btn { width: 40px; height: auto; font-size: 14px; }
-.check-row { display: flex; align-items: center; gap: 7px; font-size: 11px; color: var(--muted); margin-top: 10px; }
-.check-row input { accent-color: var(--blue); }
-.form-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
-.btn { border: 0; border-radius: 12px; padding: 11px 16px; font-size: 11px; font-weight: 900; letter-spacing: .4px; cursor: pointer; }
-.btn:active { transform: scale(.97); }
-.btn-primary { background: linear-gradient(100deg, #087fe5, #08b9f2); color: #fff; box-shadow: 0 4px 12px #087fe540; }
-.btn-light { background: #fff; color: var(--blue-dark); border: 1.5px solid #9ccbff; }
-.btn-danger { background: #fff; color: var(--red); border: 1.5px solid #f0a0aa; }
-.form-msg { margin: 10px 2px 0; font-size: 10px; line-height: 1.5; color: var(--muted); }
-.form-msg.warn { color: #c67a14; }
-.form-msg.ok { color: var(--green); }
-
-footer { text-align: center; padding: 12px; color: var(--muted); font-size: 9px; letter-spacing: 1px; }
-
-/* =========================================================
-   LAYAR SEMPIT (portrait / jendela kecil): tumpuk vertikal
-========================================================= */
-@media (max-width: 760px) {
-    header { padding: 8px 10px; }
-    .brand h1 { font-size: 17px; }
-    .header-actions { justify-content: flex-start; }
-    main { padding: 10px; }
-    .info-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .dash {
-        grid-template-columns: 1fr;
-        grid-template-areas: "motor" "turn" "grip" "arm" "chart" "serial";
-        grid-template-rows: none;
-    }
-    .p-turn .btn-pair, .p-grip .btn-pair, .p-arm .btn-pair { min-height: 90px; }
-    .p-motor .btn-stack { min-height: 130px; }
-    .broker-layout { grid-template-columns: 1fr; }
-    .form-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-}
-@media (max-width: 520px) {
-    .broker-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .form-grid { grid-template-columns: 1fr; }
-    .field.wide { grid-column: span 1; }
-    .btn { flex: 1 1 100%; }
-}
-
-/* =========================================================
-   LANDSCAPE HP: SEMUA MUAT 1 LAYAR, TANPA SCROLL
-========================================================= */
-@media screen and (orientation: landscape) and (max-height: 520px) {
-
-    html { height: 100%; overflow: hidden; }
-    body { height: 100vh; height: 100dvh; min-height: 0; overflow: hidden; overscroll-behavior: none; }
-    footer { display: none; }
-
-    header {
-        height: 34px; min-height: 0; flex-wrap: nowrap; gap: 6px; box-shadow: none; border-bottom-width: 2px;
-        padding: 3px max(10px, env(safe-area-inset-right)) 3px max(10px, env(safe-area-inset-left));
-    }
-    .brand { gap: 6px; }
-    .brand-icon { width: 24px; height: 24px; font-size: 14px; border-radius: 7px; }
-    .brand h1 { font-size: 14px; letter-spacing: 2px; }
-    .brand-sub { display: none; }
-    .header-actions { gap: 4px; flex-wrap: nowrap; justify-content: flex-end; }
-    .pill { padding: 3px 8px; font-size: 9px; gap: 4px; border-width: 1px; }
-    .pill .dot { width: 6px; height: 6px; }
-    .hdr-btn, .fullscreen-btn { padding: 4px 8px; font-size: 9px; }
-
-    main {
-        display: flex; flex-direction: column; gap: 4px; max-width: none; min-height: 0;
-        height: calc(100vh - 34px); height: calc(100dvh - 34px); overflow: hidden;
-        padding: 4px max(8px, env(safe-area-inset-right)) 4px max(8px, env(safe-area-inset-left));
-    }
-    .card { padding: 5px 7px; border-radius: 12px; box-shadow: 0 3px 8px rgba(30,125,180,.10); }
-
-    .info-row { flex: 0 0 auto; grid-template-columns: 1.15fr 1fr 1fr .9fr .8fr; gap: 4px; margin: 0; }
-    .info-card { height: 40px; padding: 2px 7px; border-radius: 10px; }
-    .info-label { font-size: 7px; }
-    .info-value { font-size: 14px; margin-top: 0; line-height: 1.15; }
-    .info-sub { font-size: 7px; margin-top: 0; }
-    .info-btn { height: 40px; padding: 2px 4px; font-size: 9px; border-radius: 10px; }
-
-    .dash {
-        flex: 1 1 auto; min-height: 0; gap: 4px;
-        grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr) minmax(0, 1fr);
-        grid-template-areas: "motor chart turn" "grip serial arm";
-        grid-template-rows: minmax(0, 1.2fr) minmax(0, 1fr);
-    }
-    .panel-title { margin: 0 0 3px; font-size: 9px; }
-    .panel-title .meta { font-size: 8px; }
-    .panel-title .meta b { font-size: 9px; }
-    .mini-btn { padding: 1px 7px; font-size: 8px; border-radius: 7px; }
-
-    .btn-stack, .btn-pair { gap: 4px; min-height: 0; }
-    .p-turn .btn-pair, .p-grip .btn-pair, .p-arm .btn-pair, .p-motor .btn-stack { min-height: 0; }
-    .btn-ctrl { min-height: 0; border-radius: 11px; border-width: 1.5px; gap: 0; box-shadow: 0 3px 8px #087fe528, inset 0 1px 3px #fff; }
-    .btn-ctrl .ico { font-size: clamp(13px, 6vh, 24px); }
-    .btn-ctrl .lbl { font-size: clamp(8px, 2.8vh, 12px); letter-spacing: .4px; }
-    .btn-ctrl.row { gap: 6px; }
-
-    .slider-control-row { gap: 5px; margin: 0 0 4px; }
-    .step-btn { width: 22px; height: 22px; font-size: 13px; border-radius: 7px; }
-
-    .chart-box { min-height: 0; }
-    .serial-log { min-height: 0; padding: 3px 6px; font-size: 8.5px; line-height: 1.45; border-radius: 8px; }
-
-    /* jendela broker */
-    .overlay { padding: 6px max(8px, env(safe-area-inset-right)) 6px max(8px, env(safe-area-inset-left)); }
-    .overlay-box { padding: 10px; border-radius: 12px; }
-    .broker-layout { grid-template-columns: minmax(200px, 1fr) minmax(0, 2.2fr); }
-    .form-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-    .field.wide { grid-column: span 2; }
-    .btn { flex: 0 1 auto; }
-}
-
-/* HP landscape sangat pendek */
-@media screen and (orientation: landscape) and (max-height: 330px) {
-    .info-card, .info-btn { height: 34px; }
-    .info-value { font-size: 12px; }
-    .btn-ctrl .lbl { display: none; }
-    .p-turn .btn-ctrl .lbl, .p-motor .btn-ctrl .lbl { display: block; }
-}
+  /* ================= RESPONSIF ================= */
+  @media (max-width:900px){
+    .stats{grid-template-columns:repeat(3,1fr)}
+    .stat.btnbox{min-height:60px}
+    .brand h1{font-size:18px}
+  }
+  @media (orientation:portrait){
+    .main{grid-template-columns:1fr;grid-template-rows:none}
+    .main .card{min-height:200px}
+    .cw{min-height:180px}
+  }
+  /* HP landscape (tinggi pendek) */
+  @media (orientation:landscape) and (max-height:520px){
+    .app{gap:6px;padding:0 8px 4px}
+    header{margin:0 -8px;padding:6px 12px;gap:8px}
+    .logo{width:32px;height:32px;border-radius:9px}
+    .brand h1{font-size:15px;letter-spacing:2px}
+    .brand p{display:none}
+    .pill{padding:4px 10px;font-size:10px}
+    .stats{gap:6px;grid-template-columns:1.2fr 1.2fr 1.2fr 1fr 1fr}
+    .stat{min-height:0;padding:5px 10px}
+    .stat .val{font-size:20px}
+    .stat .sub{display:none}
+    .card{padding:6px 8px;border-radius:14px}
+    .card .hd{margin-bottom:4px}
+    .card h2{font-size:11px}
+    .main{gap:6px;grid-template-rows:minmax(100px,1fr) minmax(100px,1fr)}
+    .pair,.stack{gap:6px}
+    .hold{border-radius:12px}
+    .slrow{margin-bottom:5px}
+    footer{display:none}
+  }
 </style>
 </head>
-
 <body>
+<div class="app">
 
-<!-- ================= HEADER ================= -->
-<header>
-    <div class="brand">
-        <div class="brand-icon">🦈</div>
-        <div>
-            <h1>SURVION</h1>
-            <span class="brand-sub">TEAM 13 | IOT ROBOT CONTROL SYSTEM</span>
-        </div>
+  <!-- ============ HEADER ============ -->
+  <header>
+    <div class="logo" id="logo">
+      <!-- Ganti dengan logo tim: <img src="logo.png"> -->
+      <svg viewBox="0 0 48 48" width="34" height="34" aria-hidden="true">
+        <path d="M6 30c8-14 18-18 30-16-4 4-6 8-6 12 4 0 8 2 12 6-8 0-12-2-16-2-6 0-12 4-20 4z" fill="#7fd0ff"/>
+        <circle cx="33" cy="22" r="1.7" fill="#10265e"/>
+      </svg>
+    </div>
+    <div class="brand"><h1>SURVION</h1><p>TEAM 13 | IOT ROBOT CONTROL SYSTEM</p></div>
+    <div class="sp"></div>
+    <div class="pills">
+      <div class="pill bad" id="pBroker"><i></i><span>Broker Terputus</span></div>
+      <div class="pill wait" id="pFb"><i></i><span>Firebase Menunggu</span></div>
+      <div class="pill bad" id="pEsp"><i></i><span>ESP32 Offline</span></div>
+      <button class="pill ghost" id="btnGanti">⚙ Ganti</button>
+      <button class="pill ghost solid" id="btnFull">⛶ Layar Penuh</button>
+    </div>
+  </header>
+
+  <!-- ============ BARIS STATUS ============ -->
+  <section class="stats">
+    <div class="card stat">
+      <div class="lb">🌡 SUHU OBJEK</div>
+      <div class="val" id="vTemp">-- <small>°C</small></div>
+      <div class="sub" id="subTemp">Ambient -- °C</div>
+    </div>
+    <div class="card stat">
+      <div class="lb">🕒 WAKTU RTC</div>
+      <div class="val" id="vRtc">--:--:--</div>
+      <div class="sub" id="subRtc">ESP32 offline</div>
+    </div>
+    <div class="card stat">
+      <div class="lb">💾 SD CARD</div>
+      <div class="val" id="vSd">--</div>
+      <div class="sub" id="subSd">Menunggu data</div>
+    </div>
+    <div class="card stat btnbox" id="btnUnduh">⬇ Unduh Data<br>(<span id="nData">0</span>)</div>
+    <div class="card stat btnbox emerg" id="btnEmerg">⚠ Emergency<br>Stop</div>
+  </section>
+
+  <!-- ============ KONTROL ============ -->
+  <section class="main">
+
+    <!-- Kontrol motor -->
+    <div class="card">
+      <div class="hd"><h2>Kontrol Motor</h2><div class="pwm" id="pwmTxt">⚡ PWM 150 (59%)</div></div>
+      <div class="slrow">
+        <button class="sq" id="pwmMin">−</button>
+        <input type="range" id="sPwm" min="100" max="255" step="5" value="150">
+        <button class="sq" id="pwmPlus">+</button>
+      </div>
+      <div class="stack">
+        <div class="hold row" data-dir="MAJU"><span class="ic">▲</span>MAJU</div>
+        <div class="hold row" data-dir="MUNDUR"><span class="ic">▼</span>MUNDUR</div>
+      </div>
     </div>
 
-    <div class="header-actions">
-        <div class="pill" id="pillBroker" data-state="off" onclick="openBroker()" title="Buka pengaturan broker">
-            <i class="dot"></i><span id="pillBrokerText">Broker Terputus</span>
-        </div>
-        <div class="pill" id="pillFirebase" data-state="wait">
-            <i class="dot"></i><span id="pillFirebaseText">Firebase Menunggu</span>
-        </div>
-        <div class="pill" id="pillEsp" data-state="off">
-            <i class="dot"></i><span id="pillEspText">ESP32 Offline</span>
-        </div>
-        <button class="hdr-btn" onclick="openBroker()">⚙ Ganti</button>
-        <button class="fullscreen-btn" id="fullscreenBtn" onclick="toggleFullscreen()">⛶ Layar Penuh</button>
+    <!-- Grafik -->
+    <div class="card">
+      <div class="hd"><h2>📈 Grafik suhu terhadap waktu</h2><div class="cnt" id="cnt">0 data</div></div>
+      <div class="legend"><span><i style="background:#1e88e5"></i>Objek</span><span><i style="background:#10b981"></i>Ambient</span></div>
+      <div class="cw"><canvas id="chart"></canvas></div>
     </div>
-</header>
 
-<main>
-
-    <!-- ================= BARIS INFO ================= -->
-    <section class="info-row">
-
-        <div class="card info-card">
-            <div class="info-label">🌡️ SUHU OBJEK</div>
-            <div class="info-value" id="objectTempBox"><span id="objectTemp">--</span> °C</div>
-            <div class="info-sub" id="objectTempSub">Ambient -- °C</div>
-        </div>
-
-        <div class="card info-card">
-            <div class="info-label">🕒 WAKTU RTC</div>
-            <div class="info-value" id="rtcTime">--:--:--</div>
-            <div class="info-sub" id="rtcDate">Menunggu RTC</div>
-        </div>
-
-        <div class="card info-card">
-            <div class="info-label">💾 SD CARD</div>
-            <div class="info-value" id="sdValue">--</div>
-            <div class="info-sub" id="sdSub">Menunggu data</div>
-        </div>
-
-        <button type="button" class="info-btn download" onclick="downloadData()">
-            ⬇ Unduh Data<br><span id="dlCount">(0)</span>
-        </button>
-
-        <button type="button" class="info-btn estop" onclick="emergencyStop()">
-            ⚠ EMERGENCY<br>STOP
-        </button>
-
-    </section>
-
-    <!-- ================= PANEL KONTROL ================= -->
-    <section class="dash">
-
-        <!-- KONTROL MOTOR -->
-        <div class="card panel p-motor">
-            <div class="panel-title">
-                <span>KONTROL MOTOR</span>
-                <span class="meta">⚡ PWM <b id="pwmValue">150 (59%)</b></span>
-            </div>
-
-            <div class="slider-control-row">
-                <button type="button" class="step-btn" onclick="stepPWM(-5)" title="Kurangi PWM">−</button>
-                <input type="range" id="pwmSlider" min="0" max="255" value="150" oninput="changePWM(this.value)">
-                <button type="button" class="step-btn" onclick="stepPWM(5)" title="Tambah PWM">+</button>
-            </div>
-
-            <div class="btn-stack">
-                <button class="btn-ctrl row" data-move="forward"><span class="ico">▲</span><span class="lbl">MAJU</span></button>
-                <button class="btn-ctrl row" data-move="reverse"><span class="ico">▼</span><span class="lbl">MUNDUR</span></button>
-            </div>
-        </div>
-
-        <!-- GRAFIK -->
-        <div class="card panel p-chart">
-            <div class="panel-title">
-                <span>📈 Grafik suhu terhadap waktu</span>
-                <span class="meta" id="chartCount">0 data</span>
-            </div>
-            <div class="legend">
-                <span><i style="background:#087fe5"></i>Objek</span>
-                <span><i style="background:#13ad78"></i>Ambient</span>
-            </div>
-            <div class="chart-box"><canvas id="temperatureChart"></canvas></div>
-        </div>
-
-        <!-- BELOK MOBIL -->
-        <div class="card panel p-turn">
-            <div class="panel-title"><span>BELOK MOBIL</span></div>
-            <div class="btn-pair">
-                <button class="btn-ctrl" data-move="left"><span class="ico">◀</span><span class="lbl">KIRI</span></button>
-                <button class="btn-ctrl" data-move="right"><span class="ico">▶</span><span class="lbl">KANAN</span></button>
-            </div>
-        </div>
-
-        <!-- CAPIT -->
-        <div class="card panel p-grip">
-            <div class="panel-title"><span>Capit (<span id="gripValue">90</span>°)</span></div>
-            <div class="btn-pair">
-                <button class="btn-ctrl" data-servo="grip:1"><span class="ico">▲</span><span class="lbl">BUKA</span></button>
-                <button class="btn-ctrl" data-servo="grip:-1"><span class="ico">▼</span><span class="lbl">TUTUP</span></button>
-            </div>
-        </div>
-
-        <!-- SERIAL MONITOR -->
-        <div class="card panel p-serial">
-            <div class="panel-title">
-                <span>⌨ Serial monitor ESP32</span>
-                <button type="button" class="mini-btn" onclick="clearSerial()">Bersihkan</button>
-            </div>
-            <div class="serial-log" id="serialLog"></div>
-        </div>
-
-        <!-- LENGAN -->
-        <div class="card panel p-arm">
-            <div class="panel-title">
-                <span>Lengan (<span id="armValue">90</span>°)</span>
-                <button type="button" class="mini-btn" onclick="homeServos()" title="Servo ke 90°">⌂ Home</button>
-            </div>
-            <div class="btn-pair">
-                <button class="btn-ctrl" data-servo="arm:1"><span class="ico">▲</span><span class="lbl">NAIK</span></button>
-                <button class="btn-ctrl" data-servo="arm:-1"><span class="ico">▼</span><span class="lbl">TURUN</span></button>
-            </div>
-        </div>
-
-    </section>
-
-</main>
-
-<footer>SURVION TEAM 13 | IOT ROBOT CONTROL SYSTEM</footer>
-
-
-<!-- ================= JENDELA PENGATURAN BROKER ================= -->
-<div class="overlay" id="brokerOverlay" onclick="if (event.target === this) closeBroker()">
-    <div class="overlay-box">
-
-        <div class="overlay-head">
-            <h2>⚙ BROKER MQTT &amp; IDENTITAS</h2>
-            <button type="button" class="overlay-close" onclick="closeBroker()">✕ TUTUP</button>
-        </div>
-
-        <div class="broker-layout">
-
-            <div class="broker-status" id="brokerStatusBox" data-state="disconnected">
-                <div class="broker-dot"></div>
-                <div>
-                    <div class="broker-state" id="brokerState">TIDAK TERSAMBUNG</div>
-                    <div class="broker-detail" id="brokerDetail">Belum ada koneksi</div>
-                </div>
-            </div>
-
-            <div class="broker-facts">
-                <div class="fact"><small>BROKER</small><b id="factHost">-</b></div>
-                <div class="fact"><small>PORT / PROTOKOL</small><b id="factPort">-</b></div>
-                <div class="fact"><small>CLIENT ID</small><b id="factClient">-</b></div>
-                <div class="fact"><small>TOPIK UTAMA</small><b id="factTopic">-</b></div>
-                <div class="fact"><small>PESAN MASUK</small><b id="factMsgs">0</b></div>
-                <div class="fact"><small>TERSAMBUNG SEJAK</small><b id="factUptime">-</b></div>
-            </div>
-
-        </div>
-
-        <form class="broker-form" onsubmit="applyBroker(event)" autocomplete="off">
-
-            <div class="form-grid">
-
-                <div class="field">
-                    <label for="fPreset">PRESET BROKER</label>
-                    <select id="fPreset" onchange="applyPreset(this.value)">
-                        <option value="hivemq">HiveMQ Public (broker.hivemq.com)</option>
-                        <option value="emqx">EMQX Public (broker.emqx.io)</option>
-                        <option value="mosquitto">Mosquitto Test (test.mosquitto.org)</option>
-                        <option value="custom">Kustom / broker sendiri</option>
-                    </select>
-                </div>
-
-                <div class="field wide">
-                    <label for="fHost">NAMA / ALAMAT BROKER</label>
-                    <input id="fHost" type="text" placeholder="contoh: broker.hivemq.com" spellcheck="false" autocapitalize="off">
-                </div>
-
-                <div class="field">
-                    <label for="fProtocol">PROTOKOL WEBSOCKET</label>
-                    <select id="fProtocol">
-                        <option value="wss">wss:// (aman / TLS)</option>
-                        <option value="ws">ws:// (tanpa TLS)</option>
-                    </select>
-                </div>
-
-                <div class="field">
-                    <label for="fPort">PORT WEBSOCKET</label>
-                    <input id="fPort" type="number" min="1" max="65535" placeholder="8884">
-                </div>
-
-                <div class="field">
-                    <label for="fPath">PATH</label>
-                    <input id="fPath" type="text" placeholder="/mqtt" spellcheck="false" autocapitalize="off">
-                </div>
-
-                <div class="field">
-                    <label for="fUser">USERNAME (opsional)</label>
-                    <input id="fUser" type="text" placeholder="kosongkan jika tanpa login" spellcheck="false" autocapitalize="off">
-                </div>
-
-                <div class="field">
-                    <label for="fPass">PASSWORD (opsional)</label>
-                    <div class="pass-row">
-                        <input id="fPass" type="password" placeholder="••••••••">
-                        <button type="button" class="step-btn" onclick="togglePass()" title="Tampilkan / sembunyikan">👁</button>
-                    </div>
-                </div>
-
-                <div class="field">
-                    <label for="fClient">CLIENT ID (identitas)</label>
-                    <input id="fClient" type="text" placeholder="kosong = acak otomatis" spellcheck="false" autocapitalize="off">
-                </div>
-
-                <div class="field wide">
-                    <label for="fPrefix">TOPIK UTAMA (PREFIX)</label>
-                    <input id="fPrefix" type="text" placeholder="mobil_survion/team13" spellcheck="false" autocapitalize="off">
-                    <span class="hint" id="topicHint"></span>
-                </div>
-
-            </div>
-
-            <label class="check-row">
-                <input type="checkbox" id="fRemember">
-                Ingat password di browser ini (disimpan tanpa enkripsi)
-            </label>
-
-            <div class="form-actions">
-                <button type="submit" class="btn btn-primary">💾 SIMPAN &amp; SAMBUNGKAN</button>
-                <button type="button" class="btn btn-light" onclick="reconnectBroker()">🔄 SAMBUNGKAN ULANG</button>
-                <button type="button" class="btn btn-danger" onclick="disconnectBroker()">⏏ PUTUSKAN</button>
-                <button type="button" class="btn btn-light" onclick="resetBroker()">↺ RESET DEFAULT</button>
-            </div>
-
-            <p class="form-msg" id="formMsg">
-                Browser hanya bisa memakai port WebSocket (bukan 1883). Broker, topik utama,
-                username, dan password harus sama dengan yang dipakai ESP32.
-            </p>
-        </form>
-
+    <!-- Belok -->
+    <div class="card">
+      <div class="hd"><h2>Belok Mobil</h2></div>
+      <div class="pair">
+        <div class="hold" data-dir="KIRI"><span class="ic">◀</span>KIRI</div>
+        <div class="hold" data-dir="KANAN"><span class="ic">▶</span>KANAN</div>
+      </div>
     </div>
+
+    <!-- Capit -->
+    <div class="card">
+      <div class="hd"><h2 id="tCapit">Capit (90°)</h2></div>
+      <div class="pair">
+        <div class="hold" id="capBuka"><span class="ic">▲</span>BUKA</div>
+        <div class="hold" id="capTutup"><span class="ic">▼</span>TUTUP</div>
+      </div>
+    </div>
+
+    <!-- Serial monitor -->
+    <div class="card">
+      <div class="hd"><h2>🖥 Serial monitor ESP32</h2><button class="chipbtn" id="btnClr">Bersihkan</button></div>
+      <div class="term" id="term"></div>
+    </div>
+
+    <!-- Lengan -->
+    <div class="card">
+      <div class="hd"><h2 id="tLengan">Lengan (90°)</h2><button class="chipbtn" id="btnHome">⌂ Home</button></div>
+      <div class="pair">
+        <div class="hold" id="lenNaik"><span class="ic">▲</span>NAIK</div>
+        <div class="hold" id="lenTurun"><span class="ic">▼</span>TURUN</div>
+      </div>
+    </div>
+
+  </section>
+
+  <footer>SURVION TEAM 13 | IOT ROBOT CONTROL SYSTEM</footer>
 </div>
 
-
+<script src="https://cdn.jsdelivr.net/npm/mqtt@5/dist/mqtt.min.js"></script>
 <script>
+/* ================= KONFIGURASI ================= */
+const BROKER_WS   = "wss://broker.hivemq.com:8884/mqtt";
+const BATAS_PANAS = 45.0;          // sama dengan firmware
+const PWM_MIN = 100, PWM_MAX = 255; // sama dengan constrain() di firmware
+const STEP_SERVO = 3, INTERVAL_SERVO = 70;
+const CAPIT_BUKA_ARAH = +1;        // ubah ke -1 jika BUKA/TUTUP terbalik
+const LENGAN_NAIK_ARAH = +1;       // ubah ke -1 jika NAIK/TURUN terbalik
+const OFFLINE_MS = 15000;          // telemetri ESP32 tiap 5 dtk
 
-/* =========================================
-   KONFIGURASI BROKER (tersimpan di browser)
-   ESP32  : TCP 1883  |  Browser: WebSocket
-========================================= */
+let NAMA = "mobil_spirit";
+try{ NAMA = localStorage.getItem("namaMobil") || NAMA; }catch(e){}
+const T = s => NAMA + "/" + s;
+const $ = id => document.getElementById(id);
+const clamp = (v,a,b) => Math.min(b, Math.max(a, v));
 
-const BROKER_PRESETS = {
-    hivemq:    { protocol: "wss", host: "broker.hivemq.com",  port: 8884, path: "/mqtt" },
-    emqx:      { protocol: "wss", host: "broker.emqx.io",     port: 8084, path: "/mqtt" },
-    mosquitto: { protocol: "wss", host: "test.mosquitto.org", port: 8081, path: "/" }
-};
-
-const DEFAULT_BROKER = {
-    preset: "hivemq",
-    protocol: "wss",
-    host: "broker.hivemq.com",
-    port: 8884,
-    path: "/mqtt",
-    username: "",
-    password: "",
-    clientId: "",
-    topicPrefix: "mobil_survion/team13",
-    rememberPass: false
-};
-
-const BROKER_STORAGE_KEY = "survion_broker_cfg_v1";
-
-let brokerCfg = Object.assign({}, DEFAULT_BROKER);
-
-// Topik diturunkan dari prefix: <prefix>/ctrl, /data, /status, /log
-let TOPIC_COMMAND = "", TOPIC_TELEMETRY = "", TOPIC_STATUS = "", TOPIC_LOG = "";
-
-function applyTopics() {
-    const p = String(brokerCfg.topicPrefix || "").replace(/^\/+|\/+$/g, "");
-    TOPIC_COMMAND   = p + "/ctrl";
-    TOPIC_TELEMETRY = p + "/data";
-    TOPIC_STATUS    = p + "/status";
-    TOPIC_LOG       = p + "/log";
+/* ================= LOG ================= */
+function log(msg){
+  const d = document.createElement("div");
+  const n = new Date(), p = x => String(x).padStart(2,"0");
+  d.innerHTML = '<span class="t">[' + p(n.getHours()) + ":" + p(n.getMinutes()) + ":" + p(n.getSeconds()) + "]</span> » ";
+  d.appendChild(document.createTextNode(msg));
+  const term = $("term"); term.appendChild(d);
+  while(term.children.length > 200) term.removeChild(term.firstChild);
+  term.scrollTop = term.scrollHeight;
 }
-applyTopics();
+$("btnClr").onclick = () => { $("term").innerHTML = ""; };
 
-/* =========================================
-   PARAMETER & STATE
-========================================= */
+/* ================= STATUS PILL ================= */
+function pill(id, cls, txt){ const e = $(id); e.className = "pill " + cls; e.querySelector("span").textContent = txt; }
 
-const DIR = { forward: "F", reverse: "B", left: "L", right: "R", stop: "S" };
-const MOVE_REPEAT_MS = 250;          // ESP32 deadman 800 ms -> kirim ulang tiap 250 ms
-const TELEMETRY_TIMEOUT_MS = 6000;   // tanpa telemetri selama ini = ESP32 offline
-const HOTSPOT_TEMP = 45.0;
-
-const SERVO_STEP_HOLD = 3;           // derajat per langkah saat tombol ditahan
-const SERVO_REPEAT_MS = 140;
-const CHART_MAX = 30;                // 30 data terakhir
-const RECORD_MAX = 20000;            // batas data yang disimpan untuk diunduh
-
-let mqttClient = null;
-
-let pwm = 150;
-let armAngle = 90;
-let gripperAngle = 90;
-
-let activeMove = "stop";
-let moveTimer = null;
-let servoHoldTimer = null;
-let lastServoCmdAt = 0;
-
-let lastTelemetryAt = 0;
-let espOnlineStatus = false;
-let firebaseSent = false;
-
-let brokerConnectedAt = 0;
-let brokerMsgCount = 0;
-let currentClientId = "";
-let brokerState = "disconnected";
-
-const records = [];
-
-
-/* =========================================
-   UTIL
-========================================= */
-
-function $(id) { return document.getElementById(id); }
-function pad2(n) { return String(n).padStart(2, "0"); }
-function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
-
-function nowClock() {
-    const d = new Date();
-    return pad2(d.getHours()) + ":" + pad2(d.getMinutes()) + ":" + pad2(d.getSeconds());
+/* ================= MQTT ================= */
+let client = null, connected = false, lastSeen = 0, espOnline = false;
+function connect(){
+  if(client){ try{ client.end(true); }catch(e){} }
+  connected = false; pill("pBroker","bad","Broker Terputus");
+  client = mqtt.connect(BROKER_WS, {
+    clientId: "dash_" + NAMA + "_" + Math.random().toString(16).slice(2,8),
+    reconnectPeriod: 2000, connectTimeout: 8000, clean: true
+  });
+  client.on("connect", () => {
+    connected = true; pill("pBroker","ok","Broker Terhubung");
+    log("MQTT terhubung (broker.hivemq.com) — topik: " + NAMA + "/…");
+    ["suhu","ambient","waktu","sd","firebase","serial","lengan","capit"].forEach(s => client.subscribe(T(s)));
+    pub(T("kecepatan"), $("sPwm").value);
+  });
+  client.on("reconnect", () => { connected = false; pill("pBroker","wait","Menyambung ulang…"); });
+  client.on("close",     () => { connected = false; pill("pBroker","bad","Broker Terputus"); });
+  client.on("error",     e  => log("MQTT error: " + e.message));
+  client.on("message", onMsg);
 }
+function pub(topic, msg){ if(client && connected) client.publish(topic, String(msg)); }
 
+/* ================= PESAN MASUK ================= */
+function onMsg(topic, buf){
+  const m = buf.toString().trim();
+  const k = topic.slice(NAMA.length + 1);
+  if(["suhu","waktu","sd","firebase","serial"].includes(k)) lastSeen = Date.now();
 
-/* =========================================
-   SERIAL MONITOR
-========================================= */
-
-function logLine(text, kind) {
-    const box = $("serialLog");
-    if (!box) return;
-
-    const row = document.createElement("div");
-    row.className = kind || "";
-    row.textContent = "[" + nowClock() + "] " + (kind === "local" ? "» " : "> ") + text;
-    box.appendChild(row);
-
-    while (box.childNodes.length > 150) box.removeChild(box.firstChild);
-    box.scrollTop = box.scrollHeight;
+  if(k === "suhu"){ const v = parseFloat(m); if(!isNaN(v)) addTemp(v); }
+  else if(k === "ambient"){ const v = parseFloat(m); if(!isNaN(v)) addAmbient(v); }
+  else if(k === "waktu"){ rtcStr = m; $("vRtc").textContent = m; $("subRtc").textContent = "Sinkron dari DS3231"; }
+  else if(k === "sd"){ $("vSd").textContent = m; $("subSd").textContent = "Log CSV tiap 3 detik"; }
+  else if(k === "firebase"){
+    pill("pFb", m.startsWith("Terkirim") ? "ok" : "bad", "Firebase " + (m.startsWith("Terkirim") ? "Terkirim" : "Gagal"));
+    log("Firebase: " + m);
+  }
+  else if(k === "serial") log(m);
+  else if(k === "lengan"){ if(Date.now() - pubAt.lengan > 600 && !holdingServo) setArm(parseInt(m), false); }
+  else if(k === "capit"){  if(Date.now() - pubAt.capit  > 600 && !holdingServo) setGrip(parseInt(m), false); }
 }
-
-function clearSerial() {
-    const box = $("serialLog");
-    if (box) box.textContent = "";
-}
-
-
-/* =========================================
-   FULLSCREEN
-========================================= */
-
-async function toggleFullscreen() {
-    try {
-        if (!document.fullscreenElement) {
-            await document.documentElement.requestFullscreen();
-            if (screen.orientation && screen.orientation.lock) {
-                try { await screen.orientation.lock("landscape"); } catch (e) { /* tidak didukung */ }
-            }
-        } else {
-            await document.exitFullscreen();
-            if (screen.orientation && screen.orientation.unlock) screen.orientation.unlock();
-        }
-    } catch (error) {
-        console.error("Fullscreen error:", error);
-        alert("Fullscreen tidak dapat diaktifkan. Coba gunakan Chrome.");
-    }
-}
-
-document.addEventListener("fullscreenchange", function () {
-    const b = $("fullscreenBtn");
-    if (b) b.textContent = document.fullscreenElement ? "✕ Keluar" : "⛶ Layar Penuh";
-    setTimeout(resizeChart, 150);
-});
-
-
-/* =========================================
-   PIL STATUS (header)
-========================================= */
-
-function setPill(id, state, text) {
-    const el = $(id);
-    if (!el) return;
-    el.dataset.state = state;
-    const t = $(id + "Text");
-    if (t) t.textContent = text;
-}
-
-function refreshPills() {
-    const alive = lastTelemetryAt && (Date.now() - lastTelemetryAt < TELEMETRY_TIMEOUT_MS);
-
-    if (alive) setPill("pillEsp", "ok", "ESP32 Online");
-    else if (espOnlineStatus && brokerState === "connected") setPill("pillEsp", "wait", "ESP32 Menunggu");
-    else setPill("pillEsp", "off", "ESP32 Offline");
-
-    if (alive && firebaseSent) setPill("pillFirebase", "ok", "Firebase Terkirim");
-    else setPill("pillFirebase", "wait", "Firebase Menunggu");
-
-    if (!alive) {
-        $("sdValue").textContent = "--";
-        $("sdValue").className = "info-value";
-        $("sdSub").textContent = "Menunggu data";
-    }
-}
-
-
-/* =========================================
-   KONEKSI MQTT
-========================================= */
-
-function buildBrokerUrl() {
-    let path = String(brokerCfg.path || "/").trim();
-    if (!path.startsWith("/")) path = "/" + path;
-    return brokerCfg.protocol + "://" + brokerCfg.host + ":" + brokerCfg.port + path;
-}
-
-function closeCurrentClient() {
-    if (mqttClient) {
-        try { mqttClient.removeAllListeners(); } catch (e) { /* abaikan */ }
-        try { mqttClient.end(true); } catch (e) { /* abaikan */ }
-        mqttClient = null;
-    }
-}
-
-function connectMQTT() {
-    closeCurrentClient();
-    brokerConnectedAt = 0;
-    brokerMsgCount = 0;
-    applyTopics();
-
-    if (typeof mqtt === "undefined") {
-        setConnection(false, "error", "Library MQTT gagal dimuat. Periksa koneksi internet.");
-        logLine("Library MQTT gagal dimuat", "warn");
-        return;
-    }
-
-    if (!brokerCfg.host) {
-        setConnection(false, "error", "Alamat broker masih kosong. Isi pada pengaturan broker.");
-        return;
-    }
-
-    currentClientId = brokerCfg.clientId ||
-        ("SURVION_WEB_" + Math.random().toString(16).substring(2, 10));
-
-    const url = buildBrokerUrl();
-
-    const options = {
-        clientId: currentClientId,
-        clean: true,
-        connectTimeout: 10000,
-        reconnectPeriod: 3000,
-        keepalive: 30
-    };
-    if (brokerCfg.username) options.username = brokerCfg.username;
-    if (brokerCfg.password) options.password = brokerCfg.password;
-
-    setConnection(false, "connecting", "Menghubungi " + url);
-
-    try {
-        mqttClient = mqtt.connect(url, options);
-    } catch (error) {
-        setConnection(false, "error", "Alamat tidak valid: " + error.message);
-        return;
-    }
-
-    mqttClient.on("connect", function () {
-        brokerConnectedAt = Date.now();
-        setConnection(true, "connected", "Terhubung ke " + brokerCfg.host);
-        logLine("MQTT terhubung (" + brokerCfg.host + ")", "local");
-        mqttClient.subscribe([TOPIC_TELEMETRY, TOPIC_STATUS, TOPIC_LOG], function (err) {
-            if (err) setConnection(true, "connected", "Terhubung, tetapi subscribe gagal: " + err.message);
-        });
-    });
-
-    mqttClient.on("reconnect", function () { brokerConnectedAt = 0; setConnection(false, "connecting", "Mencoba menyambung ulang ke " + brokerCfg.host + "..."); });
-    mqttClient.on("offline",   function () { brokerConnectedAt = 0; setConnection(false, "disconnected", "Broker tidak terjangkau (offline)"); });
-    mqttClient.on("close",     function () { brokerConnectedAt = 0; setConnection(false, "disconnected", "Koneksi ke broker terputus"); });
-    mqttClient.on("error", function (error) {
-        console.error("MQTT error:", error);
-        const msg = (error && error.message) ? error.message : "Terjadi kesalahan koneksi";
-        setConnection(false, "error", msg + " (periksa alamat, port, atau login)");
-    });
-
-    mqttClient.on("message", function (topic, message) {
-        brokerMsgCount++;
-        const text = message.toString();
-
-        // Status ESP32 = teks biasa "online" / "offline"
-        if (topic === TOPIC_STATUS) {
-            espOnlineStatus = (text.trim().toLowerCase() === "online");
-            if (!espOnlineStatus) {
-                lastTelemetryAt = 0;
-                clearTelemetryDisplay("ESP32 offline");
-            }
-            logLine("Status ESP32: " + text.trim(), "local");
-            refreshPills();
-            return;
-        }
-
-        // Log ESP32 = teks biasa -> serial monitor
-        if (topic === TOPIC_LOG) {
-            logLine(text);
-            return;
-        }
-
-        if (topic === TOPIC_TELEMETRY) {
-            let data;
-            try { data = JSON.parse(text); }
-            catch (error) { console.error("JSON tidak valid:", error); return; }
-            updateTelemetry(data);
-        }
-    });
-}
-
-function setConnection(connected, state, detail) {
-    brokerState = state || (connected ? "connected" : "disconnected");
-
-    setPill("pillBroker",
-        connected ? "ok" : (brokerState === "connecting" ? "wait" : "off"),
-        connected ? "Broker Terhubung" :
-        brokerState === "connecting" ? "Broker Menyambung" :
-        brokerState === "error" ? "Broker Gagal" : "Broker Terputus");
-
-    updateBrokerBlock(brokerState, detail);
-
-    if (!connected) {
-        espOnlineStatus = false;
-        lastTelemetryAt = 0;
-    }
-    refreshPills();
-}
-
-
-/* =========================================
-   KIRIM PERINTAH
-========================================= */
-
-function publishCommand(payload) {
-    if (!mqttClient || !mqttClient.connected) return false;
-    mqttClient.publish(TOPIC_COMMAND, JSON.stringify(payload), { qos: 0, retain: false });
-    return true;
-}
-
-
-/* =========================================
-   GERAK (tahan tombol)
-========================================= */
-
-const MOVE_NAME = { forward: "MAJU", reverse: "MUNDUR", left: "KIRI", right: "KANAN" };
-
-function sendDrive() {
-    if (activeMove === "stop") return;
-    publishCommand({ drv: DIR[activeMove], spd: pwm });
-}
-
-function setPressedMove(direction) {
-    document.querySelectorAll("[data-move]").forEach(function (btn) {
-        btn.classList.toggle("pressed", btn.dataset.move === direction);
-    });
-}
-
-function startMove(direction, event) {
-    if (event) {
-        event.preventDefault();
-        try { event.currentTarget.setPointerCapture(event.pointerId); } catch (e) { /* abaikan */ }
-    }
-
-    if (activeMove === direction) return;
-
-    activeMove = direction;
-    setPressedMove(direction);
-
-    const sent = publishCommand({ drv: DIR[direction], spd: pwm });
-
-    clearInterval(moveTimer);
-    moveTimer = setInterval(sendDrive, MOVE_REPEAT_MS);
-
-    logLine(sent ? (MOVE_NAME[direction] + " | PWM " + pwm)
-                 : "Perintah " + MOVE_NAME[direction] + " gagal: MQTT terputus", sent ? "local" : "warn");
-}
-
-function stopMove() {
-    clearInterval(moveTimer);
-    moveTimer = null;
-
-    if (activeMove === "stop") return;
-
-    activeMove = "stop";
-    setPressedMove(null);
-    publishCommand({ drv: "S" });
-    logLine("Motor dihentikan", "local");
-}
-
-function emergencyStop() {
-    clearInterval(moveTimer);
-    moveTimer = null;
-    stopServoHold();
-    activeMove = "stop";
-    setPressedMove(null);
-
-    const sent = publishCommand({ stop: 1 });
-    setTimeout(function () { publishCommand({ stop: 1 }); }, 150);
-
-    logLine(sent ? "EMERGENCY STOP dikirim" : "EMERGENCY STOP gagal: MQTT terputus", sent ? "warn" : "warn");
-}
-
-function updatePwmUI() {
-    $("pwmValue").textContent = pwm + " (" + Math.round(pwm / 255 * 100) + "%)";
-    $("pwmSlider").value = pwm;
-}
-
-function changePWM(value) {
-    pwm = clamp(Number(value), 0, 255);
-    updatePwmUI();
-    if (activeMove === "stop") publishCommand({ spd: pwm });   // saat bergerak, interval sudah membawa spd terbaru
-}
-
-function stepPWM(delta) { changePWM(pwm + delta); }
-
-
-/* =========================================
-   SERVO (tahan tombol = bergerak, sudut absolut)
-   BUKA = sudut naik, TUTUP = sudut turun.
-   Jika arah capit terbalik, ubah "grip:1" <-> "grip:-1" pada HTML.
-========================================= */
-
-function updateServoUI() {
-    $("armValue").textContent = armAngle;
-    $("gripValue").textContent = gripperAngle;
-}
-
-function stepServo(kind, dir) {
-    if (kind === "arm") armAngle = clamp(armAngle + dir * SERVO_STEP_HOLD, 0, 180);
-    else gripperAngle = clamp(gripperAngle + dir * SERVO_STEP_HOLD, 0, 180);
-
-    updateServoUI();
-    lastServoCmdAt = Date.now();
-    publishCommand({ arm_deg: armAngle, grip_deg: gripperAngle });
-}
-
-function startServoHold(spec, event) {
-    if (event) {
-        event.preventDefault();
-        try { event.currentTarget.setPointerCapture(event.pointerId); } catch (e) { /* abaikan */ }
-    }
-
-    const parts = spec.split(":");
-    const kind = parts[0];
-    const dir = Number(parts[1]);
-
-    stopServoHold();
-    if (event && event.currentTarget) event.currentTarget.classList.add("pressed");
-
-    stepServo(kind, dir);
-    servoHoldTimer = setInterval(function () { stepServo(kind, dir); }, SERVO_REPEAT_MS);
-}
-
-function stopServoHold() {
-    clearInterval(servoHoldTimer);
-    servoHoldTimer = null;
-    document.querySelectorAll("[data-servo]").forEach(function (b) { b.classList.remove("pressed"); });
-}
-
-function homeServos() {
-    armAngle = 90;
-    gripperAngle = 90;
-    updateServoUI();
-    lastServoCmdAt = Date.now();
-    publishCommand({ home: 1 });
-    logLine("Servo ke posisi HOME (90°)", "local");
-}
-
-
-/* =========================================
-   GRAFIK SUHU
-========================================= */
-
-let chart = null;
-
-if (typeof Chart !== "undefined") {
-    chart = new Chart($("temperatureChart"), {
-        type: "line",
-        data: {
-            labels: [],
-            datasets: [
-                {
-                    label: "Suhu Objek", data: [],
-                    borderColor: "#087fe5", backgroundColor: "rgba(8,127,229,.12)",
-                    borderWidth: 2, pointRadius: 2.5, pointHoverRadius: 5, tension: 0.3, fill: true
-                },
-                {
-                    label: "Suhu Ambient", data: [],
-                    borderColor: "#13ad78", backgroundColor: "rgba(19,173,120,.06)",
-                    borderWidth: 1.5, pointRadius: 1.5, pointHoverRadius: 4, tension: 0.3, fill: false
-                }
-            ]
-        },
-        options: {
-            responsive: true,
-            maintainAspectRatio: false,
-            animation: false,
-            resizeDelay: 100,
-            interaction: { intersect: false, mode: "index" },
-            plugins: { legend: { display: false } },
-            scales: {
-                y: {
-                    grace: "10%",
-                    title: { display: true, text: "Suhu (°C)", font: { size: 9 } },
-                    ticks: { font: { size: 8 } }
-                },
-                x: {
-                    ticks: { font: { size: 8 }, maxTicksLimit: 6, maxRotation: 0 }
-                }
-            }
-        }
-    });
-}
-
-function resizeChart() { if (chart) chart.resize(); }
-window.addEventListener("resize", function () { setTimeout(resizeChart, 150); });
-
-
-/* =========================================
-   TELEMETRI
-   {"epoch":..,"mlx":1,"obj":..,"amb":..,"drv":"F","spd":..,"arm":..,"grip":..,
-    "trip":0,"sd_ok":1,"sd_kb":12,"fb":0}
-========================================= */
-
-function clearTelemetryDisplay(dateText) {
-    $("objectTemp").textContent = "--";
-    $("objectTempBox").classList.remove("hot");
-    $("objectTempSub").textContent = "Ambient -- °C";
-    $("rtcTime").textContent = "--:--:--";
-    $("rtcDate").textContent = dateText || "Data terputus";
-}
-
-function updateTelemetry(data) {
-    lastTelemetryAt = Date.now();
-
-    const mlxOk = Number(data.mlx) === 1;
-    const objectTemp = Number(data.obj);
-    const ambientTemp = Number(data.amb);
-    const validObject = mlxOk && Number.isFinite(objectTemp);
-    const validAmbient = mlxOk && Number.isFinite(ambientTemp);
-
-    if (typeof data.fb !== "undefined") firebaseSent = Number(data.fb) === 1;
-
-    // --- suhu ---
-    const box = $("objectTempBox");
-    if (validObject) {
-        $("objectTemp").textContent = objectTemp.toFixed(1);
-        box.classList.toggle("hot", objectTemp >= HOTSPOT_TEMP);
-    } else {
-        $("objectTemp").textContent = "--";
-        box.classList.remove("hot");
-    }
-
-    let sub = "Ambient " + (validAmbient ? ambientTemp.toFixed(1) : "--") + " °C";
-    if (!mlxOk) sub = "Sensor MLX tidak aktif";
-    else if (Number(data.trip) === 1) sub = "⛔ TRIP: SUHU BERLEBIH";
-    else if (validObject && objectTemp >= HOTSPOT_TEMP) sub = "🔥 HOTSPOT · " + sub;
-    $("objectTempSub").textContent = sub;
-
-    // --- waktu dari epoch (RTClib: jam lokal WIB dibaca sebagai UTC) ---
-    let time = "--:--:--";
-    let stamp = "";
-    const epoch = Number(data.epoch);
-
-    if (Number.isFinite(epoch) && epoch > 0) {
-        const d = new Date(epoch * 1000);
-        time = pad2(d.getUTCHours()) + ":" + pad2(d.getUTCMinutes()) + ":" + pad2(d.getUTCSeconds());
-        stamp = d.getUTCFullYear() + "-" + pad2(d.getUTCMonth() + 1) + "-" + pad2(d.getUTCDate()) + " " + time;
-
-        $("rtcTime").textContent = time;
-        $("rtcDate").textContent = pad2(d.getUTCDate()) + "/" + pad2(d.getUTCMonth() + 1) + "/" + d.getUTCFullYear();
-    }
-
-    // --- SD card ---
-    const sdOk = Number(data.sd_ok) === 1;
-    $("sdValue").textContent = sdOk ? "Tersimpan" : "Tidak Ada";
-    $("sdValue").className = "info-value " + (sdOk ? "ok" : "bad");
-    $("sdSub").textContent = sdOk ? ((Number(data.sd_kb) || 0) + " KB dicatat") : "Kartu SD tidak terdeteksi";
-
-    // --- sinkron nilai servo dari ESP32 bila tidak sedang dikendalikan ---
-    if (!servoHoldTimer && Date.now() - lastServoCmdAt > 1500) {
-        if (Number.isFinite(Number(data.arm))) armAngle = Number(data.arm);
-        if (Number.isFinite(Number(data.grip))) gripperAngle = Number(data.grip);
-        updateServoUI();
-    }
-
-    // --- rekam data untuk diunduh ---
-    if (validObject) {
-        records.push({
-            waktu: stamp || nowClock(),
-            epoch: Number.isFinite(epoch) ? epoch : "",
-            obj: objectTemp,
-            amb: validAmbient ? ambientTemp : "",
-            rtc: Number.isFinite(Number(data.rtc_temp)) ? Number(data.rtc_temp) : "",
-            drv: data.drv || "",
-            spd: data.spd,
-            arm: data.arm,
-            grip: data.grip,
-            trip: data.trip,
-            sd: data.sd_ok,
-            fb: data.fb
-        });
-        if (records.length > RECORD_MAX) records.shift();
-        $("dlCount").textContent = "(" + records.length + ")";
-    }
-
-    // --- grafik: 30 data terakhir ---
-    if (validObject && chart) {
-        chart.data.labels.push(time);
-        chart.data.datasets[0].data.push(objectTemp);
-        chart.data.datasets[1].data.push(validAmbient ? ambientTemp : null);
-
-        if (chart.data.labels.length > CHART_MAX) {
-            chart.data.labels.shift();
-            chart.data.datasets.forEach(function (ds) { ds.data.shift(); });
-        }
-        chart.update("none");
-        $("chartCount").textContent = chart.data.labels.length + " data terakhir";
-    }
-
-    refreshPills();
-}
-
-
-/* =========================================
-   UNDUH DATA (CSV)
-========================================= */
-
-function downloadData() {
-    if (!records.length) {
-        logLine("Belum ada data untuk diunduh", "warn");
-        return;
-    }
-
-    const head = "waktu_rtc,epoch,suhu_objek,suhu_ambient,suhu_rtc,drive,speed,arm,grip,trip,sd_ok,firebase";
-    const rows = records.map(function (r) {
-        return [r.waktu, r.epoch, r.obj, r.amb, r.rtc, r.drv, r.spd, r.arm, r.grip, r.trip, r.sd, r.fb].join(",");
-    });
-
-    const blob = new Blob([head + "\n" + rows.join("\n") + "\n"], { type: "text/csv;charset=utf-8" });
-    const url = URL.createObjectURL(blob);
-
-    const d = new Date();
-    const name = "survion_data_" + d.getFullYear() + pad2(d.getMonth() + 1) + pad2(d.getDate()) +
-                 "_" + pad2(d.getHours()) + pad2(d.getMinutes()) + pad2(d.getSeconds()) + ".csv";
-
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = name;
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    setTimeout(function () { URL.revokeObjectURL(url); }, 2000);
-
-    logLine("Data diunduh: " + name + " (" + records.length + " baris)", "local");
-}
-
-
-/* =========================================
-   TIMEOUT TELEMETRI
-========================================= */
-
-setInterval(function () {
-    if (lastTelemetryAt && Date.now() - lastTelemetryAt > TELEMETRY_TIMEOUT_MS) {
-        lastTelemetryAt = 0;
-        clearTelemetryDisplay("Data terputus");
-        refreshPills();
-    }
-}, 2000);
-
-
-/* =========================================
-   BLOK & JENDELA BROKER
-========================================= */
-
-const STATE_TEXT = {
-    connected:    "TERSAMBUNG",
-    connecting:   "MENYAMBUNG...",
-    disconnected: "TIDAK TERSAMBUNG",
-    error:        "GAGAL TERSAMBUNG"
-};
-
-function updateBrokerBlock(state, detail) {
-    const box = $("brokerStatusBox");
-    if (!box) return;
-
-    box.dataset.state = state;
-    $("brokerState").textContent = STATE_TEXT[state] || "TIDAK TERSAMBUNG";
-    if (typeof detail === "string") $("brokerDetail").textContent = detail;
-
-    $("factHost").textContent = brokerCfg.host || "-";
-    $("factPort").textContent = brokerCfg.port + " · " + brokerCfg.protocol.toUpperCase();
-    $("factClient").textContent = currentClientId || brokerCfg.clientId || "(acak)";
-    $("factTopic").textContent = brokerCfg.topicPrefix || "-";
-    $("factMsgs").textContent = brokerMsgCount;
-    refreshUptime();
-}
-
-function refreshUptime() {
-    const el = $("factUptime");
-    if (!el) return;
-
-    if (!brokerConnectedAt) { el.textContent = "-"; return; }
-
-    const s = Math.floor((Date.now() - brokerConnectedAt) / 1000);
-    const h = Math.floor(s / 3600);
-    const m = Math.floor((s % 3600) / 60);
-    el.textContent = (h ? h + " j " : "") + (h || m ? m + " m " : "") + (s % 60) + " d";
-}
-
-setInterval(function () {
-    refreshUptime();
-    const msgs = $("factMsgs");
-    if (msgs) msgs.textContent = brokerMsgCount;
+setInterval(() => {
+  const on = lastSeen && (Date.now() - lastSeen) < OFFLINE_MS;
+  if(on !== espOnline){
+    espOnline = on;
+    log("Status ESP32: " + (on ? "online" : "offline"));
+    if(!on){ $("subRtc").textContent = "ESP32 offline"; $("subSd").textContent = "Menunggu data"; }
+  }
+  pill("pEsp", on ? "ok" : "bad", on ? "ESP32 Online" : "ESP32 Offline");
 }, 1000);
 
-function openBroker() {
-    stopMove();
-    $("brokerOverlay").classList.add("open");
+/* ================= TOMBOL TAHAN: GERAK ================= */
+let arahAktif = null, rep = null, arahTerakhir = "STOP";
+function kirimArah(a){ pub(T("arah"), a); arahTerakhir = a; }
+function mulai(btn){
+  const d = btn.dataset.dir; if(arahAktif === d) return;
+  arahAktif = d; btn.classList.add("active"); kirimArah(d);
+  clearInterval(rep); rep = setInterval(() => kirimArah(d), 250);
+  if(navigator.vibrate) navigator.vibrate(15);
 }
-
-function closeBroker() {
-    $("brokerOverlay").classList.remove("open");
+function berhenti(){
+  clearInterval(rep); rep = null;
+  document.querySelectorAll(".hold.active[data-dir]").forEach(b => b.classList.remove("active"));
+  if(arahAktif !== null || arahTerakhir !== "STOP"){ kirimArah("STOP"); setTimeout(() => kirimArah("STOP"), 80); }
+  arahAktif = null;
 }
-
-document.addEventListener("keydown", function (e) {
-    if (e.key === "Escape") closeBroker();
+document.querySelectorAll(".hold[data-dir]").forEach(btn => {
+  btn.addEventListener("pointerdown", e => { e.preventDefault(); btn.setPointerCapture(e.pointerId); mulai(btn); });
+  ["pointerup","pointercancel","lostpointercapture"].forEach(ev => btn.addEventListener(ev, berhenti));
 });
+document.addEventListener("contextmenu", e => { if(e.target.closest(".hold,.btnbox")) e.preventDefault(); });
+window.addEventListener("blur", () => { berhenti(); stopServo(); });
+document.addEventListener("visibilitychange", () => { if(document.hidden){ berhenti(); stopServo(); } });
 
-function loadBrokerConfig() {
-    try {
-        const raw = localStorage.getItem(BROKER_STORAGE_KEY);
-        if (raw) brokerCfg = Object.assign({}, DEFAULT_BROKER, JSON.parse(raw));
-    } catch (e) {
-        brokerCfg = Object.assign({}, DEFAULT_BROKER);
+const KEYMAP = {ArrowUp:"MAJU",w:"MAJU",ArrowDown:"MUNDUR",s:"MUNDUR",ArrowLeft:"KIRI",a:"KIRI",ArrowRight:"KANAN",d:"KANAN"};
+window.addEventListener("keydown", e => {
+  if(e.repeat) return; const d = KEYMAP[e.key];
+  if(d){ e.preventDefault(); mulai(document.querySelector('.hold[data-dir="' + d + '"]')); }
+  if(e.key === " "){ e.preventDefault(); emergency(); }
+});
+window.addEventListener("keyup", e => { if(KEYMAP[e.key]) berhenti(); });
+
+/* ================= EMERGENCY STOP ================= */
+function emergency(){
+  berhenti(); stopServo();
+  for(let i = 0; i < 3; i++) setTimeout(() => kirimArah("STOP"), i * 100);
+  log("EMERGENCY STOP dikirim");
+  if(navigator.vibrate) navigator.vibrate([60,40,60]);
+}
+$("btnEmerg").addEventListener("pointerdown", e => { e.preventDefault(); emergency(); });
+
+/* ================= PWM ================= */
+function setPwm(v, kirim){
+  v = clamp(Math.round(v / 5) * 5, PWM_MIN, PWM_MAX);
+  $("sPwm").value = v;
+  $("sPwm").style.setProperty("--p", ((v - PWM_MIN) / (PWM_MAX - PWM_MIN) * 100) + "%");
+  $("pwmTxt").textContent = "⚡ PWM " + v + " (" + Math.round(v / 255 * 100) + "%)";
+  if(kirim) pub(T("kecepatan"), v);
+}
+let pwmLast = 0, pwmPend = null;
+$("sPwm").addEventListener("input", e => {
+  const v = +e.target.value; setPwm(v, false);
+  if(Date.now() - pwmLast > 100){ pub(T("kecepatan"), $("sPwm").value); pwmLast = Date.now(); }
+  else { clearTimeout(pwmPend); pwmPend = setTimeout(() => { pub(T("kecepatan"), $("sPwm").value); pwmLast = Date.now(); }, 100); }
+});
+$("sPwm").addEventListener("change", () => pub(T("kecepatan"), $("sPwm").value));
+$("pwmMin").onclick  = () => setPwm(+$("sPwm").value - 10, true);
+$("pwmPlus").onclick = () => setPwm(+$("sPwm").value + 10, true);
+setPwm(150, false);
+
+/* ================= SERVO: LENGAN & CAPIT ================= */
+let arm = 90, grip = 90, holdingServo = false, servoTimer = null;
+const pubAt = {lengan: 0, capit: 0};
+function setArm(v, kirim){
+  if(isNaN(v)) return; arm = clamp(v, 0, 180); $("tLengan").textContent = "Lengan (" + arm + "°)";
+  if(kirim){ pub(T("lengan"), arm); pubAt.lengan = Date.now(); }
+}
+function setGrip(v, kirim){
+  if(isNaN(v)) return; grip = clamp(v, 0, 180); $("tCapit").textContent = "Capit (" + grip + "°)";
+  if(kirim){ pub(T("capit"), grip); pubAt.capit = Date.now(); }
+}
+function stopServo(){
+  clearInterval(servoTimer); servoTimer = null; holdingServo = false;
+  document.querySelectorAll(".hold.active:not([data-dir])").forEach(b => b.classList.remove("active"));
+}
+function bindServo(id, fn){
+  const el = $(id);
+  el.addEventListener("pointerdown", e => {
+    e.preventDefault(); el.setPointerCapture(e.pointerId);
+    holdingServo = true; el.classList.add("active"); fn();
+    clearInterval(servoTimer); servoTimer = setInterval(fn, INTERVAL_SERVO);
+  });
+  ["pointerup","pointercancel","lostpointercapture"].forEach(ev => el.addEventListener(ev, stopServo));
+}
+bindServo("capBuka",  () => setGrip(grip + STEP_SERVO * CAPIT_BUKA_ARAH, true));
+bindServo("capTutup", () => setGrip(grip - STEP_SERVO * CAPIT_BUKA_ARAH, true));
+bindServo("lenNaik",  () => setArm(arm + STEP_SERVO * LENGAN_NAIK_ARAH, true));
+bindServo("lenTurun", () => setArm(arm - STEP_SERVO * LENGAN_NAIK_ARAH, true));
+$("btnHome").onclick = () => { setArm(90, true); log("Lengan kembali ke Home (90°)"); };
+
+/* ================= DATA SUHU & GRAFIK ================= */
+const recs = [];          // {t, v, rtc}
+const amb = [];           // {t, v}
+let rtcStr = "";
+function addTemp(v){
+  recs.push({t: Date.now(), v, rtc: rtcStr});
+  if(recs.length > 5000) recs.shift();
+  const e = $("vTemp"); e.innerHTML = v.toFixed(1) + " <small>°C</small>"; e.classList.toggle("hot", v >= BATAS_PANAS);
+  $("nData").textContent = recs.length; $("cnt").textContent = recs.length + " data";
+  draw();
+}
+function addAmbient(v){
+  amb.push({t: Date.now(), v}); if(amb.length > 5000) amb.shift();
+  $("subTemp").textContent = "Ambient " + v.toFixed(1) + " °C"; draw();
+}
+
+const cv = $("chart"), ctx = cv.getContext("2d");
+const TAMPIL = 180;       // titik terakhir yang digambar
+function niceStep(range){
+  const raw = range / 6, mag = Math.pow(10, Math.floor(Math.log10(raw))), n = raw / mag;
+  return (n < 1.5 ? 1 : n < 3 ? 2 : n < 7 ? 5 : 10) * mag;
+}
+function draw(){
+  const dpr = window.devicePixelRatio || 1, w = cv.clientWidth, h = cv.clientHeight;
+  if(!w || !h) return;
+  if(cv.width !== Math.round(w*dpr) || cv.height !== Math.round(h*dpr)){ cv.width = Math.round(w*dpr); cv.height = Math.round(h*dpr); }
+  ctx.setTransform(dpr,0,0,dpr,0,0); ctx.clearRect(0,0,w,h);
+
+  const a = recs.slice(-TAMPIL), b = amb.slice(-TAMPIL);
+  const padL = 44, padR = 8, padT = 8, padB = 18, pw = w - padL - padR, ph = h - padT - padB;
+
+  let lo = -0.2, hi = 1.2, step = 0.2;
+  const all = a.map(d => d.v).concat(b.map(d => d.v));
+  if(all.length){
+    let mn = Math.min(...all), mx = Math.max(...all);
+    if(mx - mn < 2){ mn -= 1; mx += 1; }
+    step = niceStep(mx - mn);
+    lo = Math.floor((mn - step * 0.3) / step) * step; hi = Math.ceil((mx + step * 0.3) / step) * step;
+  }
+  const yOf = v => padT + ph * (1 - (v - lo) / (hi - lo));
+
+  ctx.font = "10px system-ui"; ctx.textBaseline = "middle"; ctx.textAlign = "right";
+  for(let g = lo; g <= hi + 1e-9; g += step){
+    const y = yOf(g);
+    ctx.strokeStyle = "#dbe8f8"; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(w - padR, y); ctx.stroke();
+    ctx.fillStyle = "#6b84a8"; ctx.fillText((Math.abs(g) < 1e-9 ? 0 : +g.toFixed(2)).toString(), padL - 6, y);
+  }
+  ctx.save(); ctx.translate(11, padT + ph/2); ctx.rotate(-Math.PI/2); ctx.textAlign = "center"; ctx.fillStyle = "#6b84a8";
+  ctx.fillText("Suhu (°C)", 0, 0); ctx.restore();
+
+  if(BATAS_PANAS > lo && BATAS_PANAS < hi){
+    const y = yOf(BATAS_PANAS);
+    ctx.setLineDash([5,4]); ctx.strokeStyle = "#e11d48"; ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(w - padR, y); ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillStyle = "#e11d48"; ctx.textAlign = "left"; ctx.fillText("batas " + BATAS_PANAS + "°", padL + 4, y - 7);
+  }
+
+  if(!all.length) return;
+  const ts = a.concat(b).map(d => d.t), t0 = Math.min(...ts), t1 = Math.max(...ts), span = Math.max(t1 - t0, 1);
+  const xOf = t => padL + pw * ((t - t0) / span);
+
+  function line(arr, col, fill){
+    if(!arr.length) return;
+    if(arr.length === 1){ ctx.beginPath(); ctx.arc(xOf(arr[0].t), yOf(arr[0].v), 4, 0, 7); ctx.fillStyle = col; ctx.fill(); return; }
+    if(fill){
+      const g = ctx.createLinearGradient(0, padT, 0, padT + ph); g.addColorStop(0, "rgba(30,136,229,.28)"); g.addColorStop(1, "rgba(30,136,229,0)");
+      ctx.beginPath(); arr.forEach((d,i) => i ? ctx.lineTo(xOf(d.t), yOf(d.v)) : ctx.moveTo(xOf(d.t), yOf(d.v)));
+      ctx.lineTo(xOf(arr[arr.length-1].t), padT + ph); ctx.lineTo(xOf(arr[0].t), padT + ph); ctx.closePath(); ctx.fillStyle = g; ctx.fill();
     }
+    ctx.beginPath(); arr.forEach((d,i) => i ? ctx.lineTo(xOf(d.t), yOf(d.v)) : ctx.moveTo(xOf(d.t), yOf(d.v)));
+    ctx.strokeStyle = col; ctx.lineWidth = 2; ctx.lineJoin = "round"; ctx.stroke();
+    const l = arr[arr.length-1]; ctx.beginPath(); ctx.arc(xOf(l.t), yOf(l.v), 3.5, 0, 7); ctx.fillStyle = col; ctx.fill();
+  }
+  line(b, "#10b981", false);
+  line(a, a.length && a[a.length-1].v >= BATAS_PANAS ? "#e11d48" : "#1e88e5", true);
+
+  const hm = t => new Date(t).toLocaleTimeString("id-ID", {hour12:false});
+  ctx.fillStyle = "#6b84a8"; ctx.textBaseline = "alphabetic"; ctx.textAlign = "left"; ctx.fillText(hm(t0), padL, h - 4);
+  ctx.textAlign = "right"; ctx.fillText(hm(t1), w - padR, h - 4);
 }
+new ResizeObserver(draw).observe(cv.parentElement);
+window.addEventListener("orientationchange", () => setTimeout(draw, 250));
 
-function persistBrokerConfig() {
-    try {
-        const copy = Object.assign({}, brokerCfg);
-        if (!copy.rememberPass) copy.password = "";
-        localStorage.setItem(BROKER_STORAGE_KEY, JSON.stringify(copy));
-    } catch (e) { /* penyimpanan tidak tersedia */ }
-}
+/* ================= UNDUH DATA (CSV) ================= */
+$("btnUnduh").addEventListener("click", () => {
+  if(!recs.length){ log("Belum ada data suhu untuk diunduh."); return; }
+  const csv = "waktu_perangkat,waktu_rtc,suhu_objek_c\n" +
+    recs.map(r => new Date(r.t).toISOString() + "," + (r.rtc || "") + "," + r.v.toFixed(2)).join("\n");
+  const url = URL.createObjectURL(new Blob([csv], {type:"text/csv"}));
+  const a = document.createElement("a"), n = new Date(), p = x => String(x).padStart(2,"0");
+  a.href = url; a.download = "suhu_team13_" + n.getFullYear() + p(n.getMonth()+1) + p(n.getDate()) + "_" + p(n.getHours()) + p(n.getMinutes()) + p(n.getSeconds()) + ".csv";
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 2000);
+  log("Data diunduh (" + recs.length + " baris)");
+});
 
-function fillBrokerForm() {
-    $("fPreset").value = brokerCfg.preset || "custom";
-    $("fHost").value = brokerCfg.host;
-    $("fProtocol").value = brokerCfg.protocol;
-    $("fPort").value = brokerCfg.port;
-    $("fPath").value = brokerCfg.path;
-    $("fUser").value = brokerCfg.username;
-    $("fPass").value = brokerCfg.password;
-    $("fClient").value = brokerCfg.clientId;
-    $("fPrefix").value = brokerCfg.topicPrefix;
-    $("fRemember").checked = !!brokerCfg.rememberPass;
-    updateTopicHint();
-}
+/* ================= GANTI NAMA MOBIL ================= */
+$("btnGanti").addEventListener("click", () => {
+  const v = prompt("Nama mobil / awalan topik MQTT (harus sama dengan namaMobil di ESP32):", NAMA);
+  if(v && v.trim() && v.trim() !== NAMA){
+    NAMA = v.trim(); try{ localStorage.setItem("namaMobil", NAMA); }catch(e){}
+    lastSeen = 0; log("Topik diganti ke: " + NAMA + "/…"); connect();
+  }
+});
 
-function updateTopicHint() {
-    const p = $("fPrefix").value.trim().replace(/^\/+|\/+$/g, "") || "...";
-    $("topicHint").textContent =
-        "Perintah: " + p + "/ctrl  |  Data: " + p + "/data  |  Status: " + p + "/status  |  Log: " + p + "/log";
-}
-
-function showFormMsg(text, cls) {
-    const el = $("formMsg");
-    el.textContent = text;
-    el.className = "form-msg" + (cls ? " " + cls : "");
-}
-
-function applyPreset(name) {
-    const p = BROKER_PRESETS[name];
-    if (!p) return;
-    $("fHost").value = p.host;
-    $("fProtocol").value = p.protocol;
-    $("fPort").value = p.port;
-    $("fPath").value = p.path;
-}
-
-function togglePass() {
-    const el = $("fPass");
-    el.type = el.type === "password" ? "text" : "password";
-}
-
-function cleanHost(value) {
-    let h = String(value || "").trim();
-    h = h.replace(/^[a-z]+:\/\//i, "");
-    h = h.replace(/\/.*$/, "");
-    h = h.replace(/:\d+$/, "");
-    return h;
-}
-
-function readBrokerForm() {
-    let path = $("fPath").value.trim() || "/";
-    if (!path.startsWith("/")) path = "/" + path;
-
-    return {
-        preset: $("fPreset").value,
-        protocol: $("fProtocol").value,
-        host: cleanHost($("fHost").value),
-        port: parseInt($("fPort").value, 10),
-        path: path,
-        username: $("fUser").value.trim(),
-        password: $("fPass").value,
-        clientId: $("fClient").value.trim(),
-        topicPrefix: $("fPrefix").value.trim().replace(/^\/+|\/+$/g, ""),
-        rememberPass: $("fRemember").checked
-    };
-}
-
-function validateBroker(cfg) {
-    if (!cfg.host) return "Nama / alamat broker wajib diisi.";
-    if (!Number.isInteger(cfg.port) || cfg.port < 1 || cfg.port > 65535) return "Port harus berupa angka 1 - 65535.";
-    if (cfg.port === 1883 || cfg.port === 8883) return "Port " + cfg.port + " adalah port MQTT biasa dan tidak bisa dipakai browser. Gunakan port WebSocket (mis. 8884 / 8084).";
-    if (!cfg.topicPrefix) return "Topik utama (prefix) wajib diisi.";
-    if (/[#+\s]/.test(cfg.topicPrefix)) return "Topik utama tidak boleh berisi spasi, # atau +.";
-    if (cfg.protocol === "ws" && location.protocol === "https:") return "Halaman ini dibuka lewat HTTPS, sehingga browser memblokir ws://. Pilih wss:// atau buka halaman lewat http://.";
-    return "";
-}
-
-function resetDeviceState() {
-    clearInterval(moveTimer);
-    moveTimer = null;
-    activeMove = "stop";
-    setPressedMove(null);
-    stopServoHold();
-
-    espOnlineStatus = false;
-    lastTelemetryAt = 0;
-    firebaseSent = false;
-    clearTelemetryDisplay("Menunggu data");
-    refreshPills();
-}
-
-function applyBroker(event) {
-    if (event) event.preventDefault();
-
-    const cfg = readBrokerForm();
-    const problem = validateBroker(cfg);
-    if (problem) { showFormMsg("⚠ " + problem, "warn"); return; }
-
-    if (mqttClient && mqttClient.connected) {
-        try { mqttClient.publish(TOPIC_COMMAND, JSON.stringify({ stop: 1 })); } catch (e) { /* abaikan */ }
+/* ================= LAYAR PENUH + LANDSCAPE ================= */
+let wl = null;
+async function keepAwake(){ try{ if("wakeLock" in navigator) wl = await navigator.wakeLock.request("screen"); }catch(e){} }
+document.addEventListener("visibilitychange", () => { if(!document.hidden && document.fullscreenElement) keepAwake(); });
+$("btnFull").addEventListener("click", async () => {
+  try{
+    if(!document.fullscreenElement){
+      await document.documentElement.requestFullscreen({navigationUI:"hide"});
+      try{ await screen.orientation.lock("landscape"); }catch(e){}
+      keepAwake();
+    }else{
+      try{ screen.orientation.unlock(); }catch(e){}
+      await document.exitFullscreen();
     }
-
-    brokerCfg = cfg;
-    persistBrokerConfig();
-    resetDeviceState();
-    updateTopicHint();
-    connectMQTT();
-
-    showFormMsg("✔ Pengaturan disimpan. Menyambung ke " + buildBrokerUrl() + " ...", "ok");
-}
-
-function reconnectBroker() {
-    const cfg = readBrokerForm();
-    const problem = validateBroker(cfg);
-    if (problem) { showFormMsg("⚠ " + problem, "warn"); return; }
-
-    brokerCfg = cfg;
-    persistBrokerConfig();
-    resetDeviceState();
-    connectMQTT();
-    showFormMsg("Menyambung ulang...", "ok");
-}
-
-function disconnectBroker() {
-    if (mqttClient && mqttClient.connected) {
-        try { mqttClient.publish(TOPIC_COMMAND, JSON.stringify({ stop: 1 })); } catch (e) { /* abaikan */ }
-    }
-
-    closeCurrentClient();
-    brokerConnectedAt = 0;
-    resetDeviceState();
-    setConnection(false, "disconnected", "Diputus secara manual. Tekan SAMBUNGKAN ULANG untuk menyambung lagi.");
-    showFormMsg("Koneksi diputus.", "");
-}
-
-function resetBroker() {
-    brokerCfg = Object.assign({}, DEFAULT_BROKER);
-    try { localStorage.removeItem(BROKER_STORAGE_KEY); } catch (e) { /* abaikan */ }
-    fillBrokerForm();
-    resetDeviceState();
-    connectMQTT();
-    showFormMsg("Pengaturan dikembalikan ke default (HiveMQ).", "ok");
-}
-
-$("fPrefix").addEventListener("input", updateTopicHint);
-
-["fHost", "fPort", "fPath", "fProtocol"].forEach(function (id) {
-    $(id).addEventListener("input", function () { $("fPreset").value = "custom"; });
+  }catch(e){ log("Layar penuh tidak didukung browser ini."); }
+});
+document.addEventListener("fullscreenchange", () => {
+  $("btnFull").textContent = document.fullscreenElement ? "✕ Keluar" : "⛶ Layar Penuh";
+  setTimeout(draw, 200);
 });
 
-
-/* =========================================
-   PASANG EVENT TOMBOL TAHAN
-========================================= */
-
-document.querySelectorAll("[data-move]").forEach(function (btn) {
-    const direction = btn.dataset.move;
-    btn.addEventListener("pointerdown", function (e) { startMove(direction, e); });
-    btn.addEventListener("pointerup", stopMove);
-    btn.addEventListener("pointercancel", stopMove);
-    btn.addEventListener("lostpointercapture", stopMove);
-    btn.addEventListener("contextmenu", function (e) { e.preventDefault(); });
-});
-
-document.querySelectorAll("[data-servo]").forEach(function (btn) {
-    const spec = btn.dataset.servo;
-    btn.addEventListener("pointerdown", function (e) { startServoHold(spec, e); });
-    btn.addEventListener("pointerup", stopServoHold);
-    btn.addEventListener("pointercancel", stopServoHold);
-    btn.addEventListener("lostpointercapture", stopServoHold);
-    btn.addEventListener("contextmenu", function (e) { e.preventDefault(); });
-});
-
-
-/* =========================================
-   SAFETY STOP
-========================================= */
-
-window.addEventListener("blur", function () { stopMove(); stopServoHold(); });
-
-document.addEventListener("visibilitychange", function () {
-    if (document.hidden) { stopMove(); stopServoHold(); }
-});
-
-window.addEventListener("beforeunload", function () {
-    if (mqttClient && mqttClient.connected) {
-        mqttClient.publish(TOPIC_COMMAND, JSON.stringify({ stop: 1 }), { qos: 0, retain: false });
-    }
-});
-
-
-/* =========================================
-   MULAI
-========================================= */
-
-loadBrokerConfig();
-fillBrokerForm();
-updatePwmUI();
-updateServoUI();
-logLine("Dashboard siap. Menunggu koneksi broker...", "local");
-connectMQTT();
-
+/* ================= START ================= */
+log("Dashboard siap. Menunggu koneksi broker…");
+connect(); draw();
 </script>
-
 </body>
 </html>
