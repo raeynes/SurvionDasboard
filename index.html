@@ -307,9 +307,9 @@ try{
 const brokerUrl = () => /^wss?:\/\//i.test(BROKER_HOST) ? BROKER_HOST : "wss://" + BROKER_HOST + ":" + BROKER_PORT + "/mqtt";
 const BATAS_PANAS = 45.0;          // sama dengan firmware
 const PWM_MIN = 100, PWM_MAX = 255; // sama dengan constrain() di firmware
-const STEP_SERVO = 3, INTERVAL_SERVO = 70;
+const STEP_SERVO = 5, INTERVAL_SERVO = 70;
 const CAPIT_BUKA_ARAH = +1;        // ubah ke -1 jika BUKA/TUTUP terbalik
-const LENGAN_NAIK_ARAH = +1;       // ubah ke -1 jika NAIK/TURUN terbalik
+const LENGAN_NAIK_ARAH = -1;       // ubah ke -1 jika NAIK/TURUN terbalik
 const OFFLINE_MS = 15000;          // telemetri ESP32 tiap 5 dtk
 
 let NAMA = "mobil_survion";
