@@ -389,7 +389,7 @@ function kirimArah(a){ pub(T("arah"), a); arahTerakhir = a; }
 function mulai(btn){
   const d = btn.dataset.dir; if(arahAktif === d) return;
   arahAktif = d; btn.classList.add("active"); kirimArah(d);
-  clearInterval(rep); rep = setInterval(() => kirimArah(d), 250);
+  clearInterval(rep); rep = setInterval(() => kirimArah(d), 150);
   if(navigator.vibrate) navigator.vibrate(15);
 }
 function berhenti(){
